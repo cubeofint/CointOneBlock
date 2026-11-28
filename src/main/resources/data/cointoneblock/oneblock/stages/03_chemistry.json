@@ -1,21 +1,42 @@
 {
   "start": 512,
-  "name": {"translate": "stage.cointoneblock.chemistry"},
+  "name": {
+    "translate": "stage.cointoneblock.chemistry"
+  },
   "blocks": [
-    {"id": "minecraft:stone", "weight": 25},
-    {"id": "minecraft:oak_log", "weight": 10},
-    {"id": "minecraft:iron_ore", "weight": 20},
-    {"id": "minecraft:copper_ore", "weight": 10},
-    {"id": "minecraft:gold_ore", "weight": 10},
-    {"id": "minecraft:redstone_ore", "weight": 10},
-    {"id": "minecraft:diamond_ore", "weight": 5},
-    {"id": "mekanism:osmium_ore", "weight": 10, "requires": "mekanism"}
+    {
+      "id": "minecraft:stone",
+      "weight": 25
+    },
+    {
+      "id": "minecraft:oak_log",
+      "weight": 10
+    },
+    {
+      "id": "minecraft:iron_ore",
+      "weight": 20
+    },
+    {
+      "id": "minecraft:copper_ore",
+      "weight": 10
+    },
+    {
+      "id": "minecraft:gold_ore",
+      "weight": 10
+    },
+    {
+      "id": "minecraft:redstone_ore",
+      "weight": 10
+    },
+    {
+      "id": "minecraft:diamond_ore",
+      "weight": 5
+    },
+    {
+      "id": "mekanism:osmium_ore",
+      "weight": 10,
+      "requires": "mekanism"
+    }
   ],
-  "resources": [
-    {"type": "none", "weight": 70},
-    {"type": "fluid", "id": "minecraft:water", "amount": 1000, "weight": 10},
-    {"type": "fluid", "id": "minecraft:lava", "amount": 1000, "weight": 5},
-    {"type": "gas", "id": "mekanism:hydrogen", "amount": 1000, "weight": 10, "requires": "mekanism"},
-    {"type": "gas", "id": "mekanism:oxygen", "amount": 1000, "weight": 5, "requires": "mekanism"}
-  ]
+  "generator": "block"
 }

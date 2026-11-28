@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "cointoneblock:block/gas_generator"
+    }
+  }
+}

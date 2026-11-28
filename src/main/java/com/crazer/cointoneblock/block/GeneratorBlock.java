@@ -1,6 +1,7 @@
 package com.crazer.cointoneblock.block;
 
 import com.crazer.cointoneblock.ModContent;
+import com.crazer.cointoneblock.core.GeneratorKind;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,7 +23,9 @@ import net.minecraftforge.network.NetworkHooks;
 import org.jetbrains.annotations.Nullable;
 
 public final class GeneratorBlock extends BaseEntityBlock {
-    public GeneratorBlock(Properties properties) { super(properties); }
+    private final GeneratorKind kind;
+    public GeneratorBlock(Properties properties, GeneratorKind kind) { super(properties); this.kind = kind; }
+    public GeneratorKind kind() { return kind; }
 
     @Override public RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
     @Override public PushReaction getPistonPushReaction(BlockState state) { return PushReaction.BLOCK; }

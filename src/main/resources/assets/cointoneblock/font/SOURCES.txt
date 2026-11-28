@@ -1,0 +1,7 @@
+Alumni Sans Medium / SemiBold
+https://github.com/googlefonts/alumni/tree/master/fonts/ttf
+SIL Open Font License 1.1: OFL-AlumniSans.txt
+
+Inter Regular (variable font, default instance)
+https://github.com/google/fonts/tree/main/ofl/inter
+SIL Open Font License 1.1: OFL-Inter.txt

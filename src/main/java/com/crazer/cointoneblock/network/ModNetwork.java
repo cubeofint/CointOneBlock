@@ -13,7 +13,7 @@ import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ModNetwork {
-    private static final String PROTOCOL = "1";
+    private static final String PROTOCOL = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             CointOneBlock.id("main"), () -> PROTOCOL, PROTOCOL::equals, PROTOCOL::equals);
 
@@ -26,9 +26,24 @@ public final class ModNetwork {
         }
     }
 
+    public record Catalog(int containerId, CompoundTag data) {
+        private void encode(FriendlyByteBuf buffer) { buffer.writeVarInt(containerId); buffer.writeNbt(data); }
+        private static Catalog decode(FriendlyByteBuf buffer) {
+            int id = buffer.readVarInt();
+            CompoundTag data = buffer.readNbt();
+            return new Catalog(id, data == null ? new CompoundTag() : data);
+        }
+    }
+
     public static void register() {
         CHANNEL.messageBuilder(Snapshot.class, 0, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(Snapshot::encode).decoder(Snapshot::decode)
+                .consumerMainThread((packet, context) -> {
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSnapshots.accept(packet));
+                    context.get().setPacketHandled(true);
+                }).add();
+        CHANNEL.messageBuilder(Catalog.class, 1, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(Catalog::encode).decoder(Catalog::decode)
                 .consumerMainThread((packet, context) -> {
                     DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSnapshots.accept(packet));
                     context.get().setPacketHandled(true);
@@ -37,6 +52,10 @@ public final class ModNetwork {
 
     public static void sendSnapshot(ServerPlayer player, int id, CompoundTag data) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Snapshot(id, data));
+    }
+
+    public static void sendCatalog(ServerPlayer player, int id, CompoundTag data) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Catalog(id, data));
     }
 
     private ModNetwork() {}

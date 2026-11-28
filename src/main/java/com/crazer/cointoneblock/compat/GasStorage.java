@@ -16,7 +16,9 @@ public interface GasStorage {
     }
 
     boolean available();
+    boolean isEmpty();
     boolean known(ResourceLocation id);
+    CompoundTag describe(ResourceLocation id);
     boolean canInsert(ResourceReward reward);
     void insert(ResourceReward reward);
     void load(CompoundTag tag);
@@ -29,7 +31,9 @@ public interface GasStorage {
     final class Absent implements GasStorage {
         private ListTag preserved = new ListTag();
         @Override public boolean available() { return false; }
+        @Override public boolean isEmpty() { return preserved.isEmpty(); }
         @Override public boolean known(ResourceLocation id) { return false; }
+        @Override public CompoundTag describe(ResourceLocation id) { return new CompoundTag(); }
         @Override public boolean canInsert(ResourceReward reward) { return false; }
         @Override public void insert(ResourceReward reward) { throw new IllegalStateException("Mekanism is absent"); }
         @Override public void load(CompoundTag tag) { preserved = tag.getList("GasTanks", Tag.TAG_COMPOUND).copy(); }

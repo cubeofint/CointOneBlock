@@ -3,7 +3,9 @@ package com.crazer.cointoneblock.test;
 import com.crazer.cointoneblock.CointOneBlock;
 import com.crazer.cointoneblock.ModContent;
 import com.crazer.cointoneblock.block.GeneratorBlockEntity;
+import com.crazer.cointoneblock.block.GasCloudBlockEntity;
 import com.crazer.cointoneblock.compat.GasStorage;
+import com.crazer.cointoneblock.core.GeneratorKind;
 import com.crazer.cointoneblock.core.ResourceReward;
 import com.crazer.cointoneblock.data.StageCatalog;
 import net.minecraft.core.BlockPos;
@@ -24,7 +26,7 @@ public final class GeneratorGameTests {
     @GameTest(template = "empty", timeoutTicks = 40)
     public static void initialAndMinedBlocks(GameTestHelper helper) {
         helper.setBlock(CORE, ModContent.GENERATOR.get());
-        helper.assertTrue(StageCatalog.stages().size() == 4, "Default stage catalogue did not load");
+        helper.assertTrue(StageCatalog.stages(GeneratorKind.BLOCK).size() == 4, "Default block stage catalogue did not load");
         helper.assertTrue(StageCatalog.current(64).start() == 64, "Stage boundary is incorrect");
         helper.runAtTickTime(3, () -> {
             GeneratorBlockEntity generator = generator(helper);
@@ -144,6 +146,89 @@ public final class GeneratorGameTests {
             helper.assertTrue(helper.getBlockState(CORE.above()).isAir(), "Invalid reward was rerolled");
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void fluidSourceRegeneratesWithoutOtherOutputs(GameTestHelper helper) {
+        helper.setBlock(CORE, ModContent.FLUID_GENERATOR.get());
+        surroundSource(helper);
+        var generator = generator(helper);
+        helper.runAtTickTime(3, () -> {
+            helper.assertTrue(helper.getLevel().getFluidState(helper.absolutePos(CORE.above())).isSource(), "A world fluid source was not generated");
+            helper.assertTrue(generator.mined() == 0, "Initial output should be free");
+            helper.assertTrue(generator.fluids().getFluidInTank(0).isEmpty(), "Fluid was also inserted into an internal tank");
+            helper.setBlock(CORE.above(), Blocks.AIR);
+        });
+        helper.runAtTickTime(6, () -> {
+            helper.assertTrue(helper.getLevel().getFluidState(helper.absolutePos(CORE.above())).isSource(), "Removed source was not regenerated");
+            helper.assertTrue(generator.mined() == 1, "One removed source must advance one cycle");
+            helper.setBlock(CORE.above(), Blocks.STONE);
+        });
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(helper.getBlockState(CORE.above()).is(Blocks.STONE), "Generator overwrote an unrelated solid block");
+            helper.assertTrue(generator.mined() == 1, "Obstruction advanced progression");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void gasOutputRegeneratesAfterExtraction(GameTestHelper helper) {
+        helper.setBlock(CORE, ModContent.GAS_GENERATOR.get());
+        var generator = generator(helper);
+        boolean available = GasStorage.create(() -> {}).available();
+        helper.runAtTickTime(3, () -> {
+            if (!available) {
+                helper.assertTrue(helper.getBlockState(CORE.above()).isAir(), "Gas generated without Mekanism");
+                helper.assertTrue(generator.mined() == 0, "Missing Mekanism advanced progression");
+                helper.succeed();
+                return;
+            }
+            var cloud = (GasCloudBlockEntity) helper.getBlockEntity(CORE.above());
+            helper.assertTrue(cloud.contents().getLong("amount") == 1000, "World gas output is missing");
+            helper.assertTrue(generator.mined() == 0, "Initial gas output advanced progression");
+            var restored = new GasCloudBlockEntity(cloud.getBlockPos(), cloud.getBlockState());
+            restored.load(cloud.saveWithoutMetadata());
+            helper.assertTrue(restored.contents().getLong("amount") == 1000, "Gas cloud did not round-trip");
+            restored.invalidateCaps();
+            MekanismExtractionTest.extract(helper, cloud, 400);
+        });
+        if (available) {
+            helper.runAtTickTime(6, () -> {
+                var cloud = (GasCloudBlockEntity) helper.getBlockEntity(CORE.above());
+                helper.assertTrue(cloud.contents().getLong("amount") == 600, "Partially extracted gas was replaced or duplicated");
+                helper.assertTrue(generator.mined() == 0, "Partial extraction advanced progression");
+                MekanismExtractionTest.extract(helper, cloud, 600);
+            });
+            helper.runAtTickTime(10, () -> {
+                var cloud = (GasCloudBlockEntity) helper.getBlockEntity(CORE.above());
+                helper.assertTrue(cloud.contents().getLong("amount") == 1000, "Empty gas output was not regenerated");
+                helper.assertTrue(generator.mined() == 1, "Gas extraction did not advance exactly once");
+                helper.succeed();
+            });
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void catalogMatchesEachGeneratorPool(GameTestHelper helper) {
+        helper.setBlock(CORE, ModContent.FLUID_GENERATOR.get());
+        var catalog = generator(helper).catalog().getList("stages", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        helper.assertTrue(catalog.size() == 3, "Fluid stages leaked from another generator");
+        var first = catalog.getCompound(0);
+        helper.assertTrue(first.getList("blocks", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty(), "Fluid UI contains solid block outcomes");
+        helper.assertTrue(first.getInt("resource_total") == 100, "Fluid UI denominator is incorrect");
+        var resources = first.getList("resources", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        helper.assertTrue(resources.size() == 1 && resources.getCompound(0).getString("id").equals("minecraft:water"), "Fluid outcomes are incorrect");
+        helper.assertTrue(StageCatalog.current(128, GeneratorKind.FLUID).start() == 128, "Fluid stage boundary is incorrect");
+        var block = StageCatalog.current(512, GeneratorKind.BLOCK).select(helper.getLevel().random, false);
+        helper.assertTrue(block.reward().kind() == ResourceReward.Kind.NONE, "Block generator still generates a bonus fluid or gas");
+        helper.succeed();
+    }
+
+    private static void surroundSource(GameTestHelper helper) {
+        helper.setBlock(CORE.above().north(), Blocks.GLASS);
+        helper.setBlock(CORE.above().south(), Blocks.GLASS);
+        helper.setBlock(CORE.above().east(), Blocks.GLASS);
+        helper.setBlock(CORE.above().west(), Blocks.GLASS);
     }
 
     private static GeneratorBlockEntity generator(GameTestHelper helper) {

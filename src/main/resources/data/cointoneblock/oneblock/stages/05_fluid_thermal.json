@@ -1,0 +1,21 @@
+{
+  "start": 128,
+  "generator": "fluid",
+  "name": {
+    "translate": "stage.cointoneblock.thermal"
+  },
+  "resources": [
+    {
+      "type": "fluid",
+      "id": "minecraft:water",
+      "amount": 1000,
+      "weight": 75
+    },
+    {
+      "type": "fluid",
+      "id": "minecraft:lava",
+      "amount": 1000,
+      "weight": 25
+    }
+  ]
+}

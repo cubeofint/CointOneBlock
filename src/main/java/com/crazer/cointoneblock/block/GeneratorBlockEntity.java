@@ -5,8 +5,10 @@ import com.crazer.cointoneblock.ModContent;
 import com.crazer.cointoneblock.compat.GasStorage;
 import com.crazer.cointoneblock.core.CycleLedger;
 import com.crazer.cointoneblock.core.GenerationPlan;
+import com.crazer.cointoneblock.core.GeneratorKind;
 import com.crazer.cointoneblock.core.ResourceReward;
 import com.crazer.cointoneblock.data.StageCatalog;
+import com.crazer.cointoneblock.data.CatalogSnapshot;
 import com.crazer.cointoneblock.menu.GeneratorMenu;
 import com.crazer.cointoneblock.storage.FluidBuffer;
 import net.minecraft.core.BlockPos;
@@ -51,17 +53,29 @@ public final class GeneratorBlockEntity extends BlockEntity implements MenuProvi
         if (invalidSavedData) { status = "invalid_data"; return; }
         if (paused) { status = "paused"; return; }
         if (ledger.mined() == Long.MAX_VALUE && ledger.pending() == null) { status = "invalid_data"; return; }
+        if (kind() == GeneratorKind.GAS && !gases.available()) { status = "mekanism_missing"; return; }
         BlockPos output = worldPosition.above();
         if (!level.getBlockState(output).isAir()) {
-            status = !ledger.initialized() || ledger.pending() != null ? "obstructed" : "ready";
+            boolean matching = switch (kind()) {
+                case BLOCK -> StageCatalog.safeBlock(level.getBlockState(output).getBlock());
+                case FLUID -> !level.getFluidState(output).isEmpty();
+                case GAS -> level.getBlockEntity(output) instanceof GasCloudBlockEntity;
+            };
+            status = !ledger.initialized() || ledger.pending() != null || !matching ? "obstructed" : "ready";
+            return;
+        }
+        var stage = StageCatalog.current(ledger.mined(), kind());
+        if (stage == null) { status = "no_resources"; return; }
+        if (kind() != GeneratorKind.BLOCK && stage.resources().entries().stream().allMatch(entry -> entry.value().kind() == ResourceReward.Kind.NONE)) {
+            status = "no_resources";
             return;
         }
         boolean preparing = ledger.pending() == null;
-        GenerationPlan plan = ledger.prepare(cycle -> StageCatalog.current(cycle).select(level.random, !ledger.initialized()));
+        GenerationPlan plan = ledger.prepare(cycle -> StageCatalog.current(cycle, kind()).select(level.random, !ledger.initialized()));
         if (preparing) setChanged();
         ResourceLocation blockId = ResourceLocation.tryParse(plan.blockId());
         Block block = blockId == null ? null : ForgeRegistries.BLOCKS.getValue(blockId);
-        if (blockId == null || !ForgeRegistries.BLOCKS.containsKey(blockId) || !StageCatalog.safeBlock(block)) {
+        if (kind() == GeneratorKind.BLOCK && (blockId == null || !ForgeRegistries.BLOCKS.containsKey(blockId) || !StageCatalog.safeBlock(block))) {
             status = "invalid_output";
             return;
         }
@@ -71,38 +85,56 @@ public final class GeneratorBlockEntity extends BlockEntity implements MenuProvi
             ResourceLocation id = ResourceLocation.tryParse(reward.id());
             if (id == null || !ForgeRegistries.FLUIDS.containsKey(id)) { status = "missing_resource"; return; }
             fluid = new FluidStack(ForgeRegistries.FLUIDS.getValue(id), reward.amount());
-            if (!fluids.canInsert(fluid)) { status = "fluid_full"; return; }
+            if (kind() != GeneratorKind.FLUID && !fluids.canInsert(fluid)) { status = "fluid_full"; return; }
         } else if (reward.kind() == ResourceReward.Kind.GAS) {
             if (!gases.available()) { status = "mekanism_missing"; return; }
             ResourceLocation id = ResourceLocation.tryParse(reward.id());
             if (id == null || !gases.known(id)) { status = "missing_resource"; return; }
             if (!gases.canInsert(reward)) { status = "gas_full"; return; }
         }
-        // Place first. A failed placement must not credit the same pending reward repeatedly.
-        if (!level.setBlock(output, block.defaultBlockState(), 3)) { status = "obstructed"; return; }
-        if (reward.kind() == ResourceReward.Kind.FLUID) fluids.insert(fluid);
-        else if (reward.kind() == ResourceReward.Kind.GAS) gases.insert(reward);
+        // Place first. Saved legacy combined rewards are still credited exactly once.
+        if (kind() == GeneratorKind.FLUID) {
+            if (reward.kind() != ResourceReward.Kind.FLUID || reward.amount() != 1000) { status = "invalid_output"; return; }
+            var source = fluid.getFluid().defaultFluidState().createLegacyBlock();
+            if (source.isAir() || source.getFluidState().isEmpty() || !source.getFluidState().isSource()) { status = "invalid_output"; return; }
+            if (!level.setBlock(output, source, 3)) { status = "obstructed"; return; }
+        } else if (kind() == GeneratorKind.GAS) {
+            if (reward.kind() != ResourceReward.Kind.GAS) { status = "invalid_output"; return; }
+            if (!level.setBlock(output, ModContent.GAS_CLOUD.get().defaultBlockState(), 3)) { status = "obstructed"; return; }
+            if (!(level.getBlockEntity(output) instanceof GasCloudBlockEntity cloud)) { status = "invalid_output"; return; }
+            cloud.initialize(reward);
+        } else {
+            if (!level.setBlock(output, block.defaultBlockState(), 3)) { status = "obstructed"; return; }
+            if (reward.kind() == ResourceReward.Kind.FLUID) fluids.insert(fluid);
+            else if (reward.kind() == ResourceReward.Kind.GAS) gases.insert(reward);
+        }
         ledger.commit();
         status = "ready";
         setChanged();
     }
 
     public FluidBuffer fluids() { return fluids; }
+    public GeneratorKind kind() { return ((GeneratorBlock) getBlockState().getBlock()).kind(); }
     public long mined() { return ledger.mined(); }
     public boolean paused() { return paused; }
     public void setOwner(UUID owner) { this.owner = owner; setChanged(); }
     public boolean canManage(Player player) { return owner == null || owner.equals(player.getUUID()) || player.hasPermissions(2); }
     public void togglePause() { paused = !paused; setChanged(); }
 
-    @Override public Component getDisplayName() { return Component.translatable("block.cointoneblock.generator"); }
+    @Override public Component getDisplayName() { return getBlockState().getBlock().getName(); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory inventory, Player player) { return new GeneratorMenu(id, inventory, this); }
+
+    public CompoundTag catalog() { return CatalogSnapshot.create(StageCatalog.stages(kind()), gases); }
 
     public CompoundTag snapshot(Player player) {
         CompoundTag tag = new CompoundTag();
-        var stage = StageCatalog.current(ledger.mined());
+        var stage = StageCatalog.current(ledger.mined(), kind());
+        tag.putString("mode", kind().name());
+        if (stage == null) { tag.putString("status", "no_resources"); return tag; }
         tag.putString("stage", Component.Serializer.toJson(stage.title()));
+        tag.putString("stage_id", stage.id().toString());
         tag.putLong("start", stage.start());
-        tag.putLong("next", StageCatalog.nextStart(ledger.mined()));
+        tag.putLong("next", StageCatalog.nextStart(ledger.mined(), kind()));
         tag.putLong("mined", ledger.mined());
         tag.putString("status", status);
         tag.putBoolean("paused", paused);
@@ -113,6 +145,16 @@ public final class GeneratorBlockEntity extends BlockEntity implements MenuProvi
         var state = level.getBlockState(worldPosition.above());
         ResourceLocation outputId = ForgeRegistries.BLOCKS.getKey(state.getBlock());
         tag.putString("output", outputId == null ? "minecraft:air" : outputId.toString());
+        if (kind() == GeneratorKind.FLUID && !state.getFluidState().isEmpty()) {
+            var fluid = new FluidStack(state.getFluidState().getType(), 1000);
+            var view = new CompoundTag();
+            view.putString("id", ForgeRegistries.FLUIDS.getKey(fluid.getFluid()).toString());
+            view.putString("name", Component.Serializer.toJson(fluid.getDisplayName()));
+            view.putLong("amount", 1000);
+            view.putLong("capacity", 1000);
+            view.putBoolean("source", state.getFluidState().isSource());
+            tag.put("world_resource", view);
+        } else if (level.getBlockEntity(worldPosition.above()) instanceof GasCloudBlockEntity cloud) tag.put("world_resource", cloud.contents());
         if (ledger.pending() != null && ledger.pending().reward().kind() != ResourceReward.Kind.NONE) {
             tag.putString("pending_id", ledger.pending().reward().id());
             tag.putInt("pending_amount", ledger.pending().reward().amount());

@@ -1,17 +1,33 @@
 {
   "start": 64,
-  "name": {"translate": "stage.cointoneblock.underground"},
+  "name": {
+    "translate": "stage.cointoneblock.underground"
+  },
   "blocks": [
-    {"id": "minecraft:stone", "weight": 40},
-    {"id": "minecraft:oak_log", "weight": 15},
-    {"id": "minecraft:dirt", "weight": 10},
-    {"id": "minecraft:coal_ore", "weight": 15},
-    {"id": "minecraft:iron_ore", "weight": 12},
-    {"id": "minecraft:copper_ore", "weight": 8}
+    {
+      "id": "minecraft:stone",
+      "weight": 40
+    },
+    {
+      "id": "minecraft:oak_log",
+      "weight": 15
+    },
+    {
+      "id": "minecraft:dirt",
+      "weight": 10
+    },
+    {
+      "id": "minecraft:coal_ore",
+      "weight": 15
+    },
+    {
+      "id": "minecraft:iron_ore",
+      "weight": 12
+    },
+    {
+      "id": "minecraft:copper_ore",
+      "weight": 8
+    }
   ],
-  "resources": [
-    {"type": "none", "weight": 90},
-    {"type": "fluid", "id": "minecraft:water", "amount": 1000, "weight": 8},
-    {"type": "fluid", "id": "minecraft:lava", "amount": 1000, "weight": 2}
-  ]
+  "generator": "block"
 }

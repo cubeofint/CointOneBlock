@@ -7,7 +7,7 @@ modId="cointoneblock"
 version="${version}"
 displayName="CointOneBlock"
 authors="Crazer"
-description='''OneBlock progression with blocks in the world and fluid/gas storage.'''
+description='''Three independent OneBlock generators for blocks, fluid sources and extractable gas blocks, with the COINT interface.'''
 
 [[dependencies.cointoneblock]]
 modId="forge"

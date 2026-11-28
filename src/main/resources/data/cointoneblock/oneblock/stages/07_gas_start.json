@@ -1,0 +1,23 @@
+{
+  "start": 0,
+  "generator": "gas",
+  "name": {
+    "translate": "stage.cointoneblock.gases"
+  },
+  "resources": [
+    {
+      "type": "gas",
+      "id": "mekanism:hydrogen",
+      "amount": 1000,
+      "weight": 70,
+      "requires": "mekanism"
+    },
+    {
+      "type": "gas",
+      "id": "mekanism:oxygen",
+      "amount": 1000,
+      "weight": 30,
+      "requires": "mekanism"
+    }
+  ]
+}

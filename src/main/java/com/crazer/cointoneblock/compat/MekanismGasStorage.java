@@ -31,8 +31,23 @@ final class MekanismGasStorage implements GasStorage, IGasHandler {
     }
 
     @Override public boolean available() { return true; }
+    @Override public boolean isEmpty() {
+        for (GasStack tank : tanks) if (!tank.isEmpty()) return false;
+        return true;
+    }
     @Override public boolean known(ResourceLocation id) {
         return MekanismAPI.gasRegistry().containsKey(id) && !MekanismAPI.gasRegistry().getValue(id).isEmptyType();
+    }
+
+    @Override public CompoundTag describe(ResourceLocation id) {
+        CompoundTag result = new CompoundTag();
+        var gas = MekanismAPI.gasRegistry().getValue(id);
+        if (gas != null && !gas.isEmptyType()) {
+            result.putString("name", Component.Serializer.toJson(gas.getTextComponent()));
+            result.putString("texture", gas.getIcon().toString());
+            result.putInt("color", gas.getColorRepresentation());
+        }
+        return result;
     }
 
     private GasStack stack(ResourceReward reward) {
@@ -113,6 +128,7 @@ final class MekanismGasStorage implements GasStorage, IGasHandler {
                 view.putString("id", tank.getTypeRegistryName().toString());
                 view.putString("name", Component.Serializer.toJson(tank.getTextComponent()));
                 view.putInt("color", tank.getChemicalColorRepresentation());
+                view.putString("texture", tank.getType().getIcon().toString());
             }
             list.add(view);
         }

@@ -12,5 +12,12 @@ public final class ClientSnapshots {
         }
     }
 
+    public static void accept(ModNetwork.Catalog packet) {
+        var player = Minecraft.getInstance().player;
+        if (player != null && player.containerMenu instanceof GeneratorMenu menu && menu.containerId == packet.containerId()) {
+            menu.acceptCatalog(packet.data());
+        }
+    }
+
     private ClientSnapshots() {}
 }

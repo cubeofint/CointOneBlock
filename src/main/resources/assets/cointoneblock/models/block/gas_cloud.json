@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:translucent",
+  "textures": {
+    "gas": "minecraft:block/white_stained_glass",
+    "particle": "minecraft:block/white_stained_glass"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        1,
+        1
+      ],
+      "to": [
+        15,
+        15,
+        15
+      ],
+      "faces": {
+        "down": {
+          "texture": "#gas",
+          "tintindex": 0
+        },
+        "up": {
+          "texture": "#gas",
+          "tintindex": 0
+        },
+        "north": {
+          "texture": "#gas",
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#gas",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#gas",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#gas",
+          "tintindex": 0
+        }
+      }
+    }
+  ]
+}

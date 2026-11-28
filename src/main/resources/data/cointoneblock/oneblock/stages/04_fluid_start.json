@@ -1,0 +1,15 @@
+{
+  "start": 0,
+  "generator": "fluid",
+  "name": {
+    "translate": "stage.cointoneblock.spring"
+  },
+  "resources": [
+    {
+      "type": "fluid",
+      "id": "minecraft:water",
+      "amount": 1000,
+      "weight": 100
+    }
+  ]
+}
