@@ -1,0 +1,66 @@
+plugins {
+    id 'java'
+    id 'idea'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+group = 'com.mawlee.cointoneblock'
+version = mod_version
+base.archivesName = 'cointoneblock-forge'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+def gameTestDirectory = providers.gradleProperty('testRunDir').getOrElse('run-gametest').trim() ?: 'run-gametest'
+
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.main.runtimeClasspath
+    }
+}
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    copyIdeResources = true
+    runs {
+        configureEach {
+            workingDirectory project.file('run')
+            property 'forge.logging.console.level', 'info'
+            mods {
+                cointoneblock { source sourceSets.main }
+            }
+        }
+        client {}
+        server { args '--nogui' }
+        gameTestServer {
+            workingDirectory project.file(gameTestDirectory)
+            property 'forge.enabledGameTestNamespaces', 'cointoneblock'
+            mods {
+                cointoneblock { source sourceSets.gametest }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://modmaven.dev/' }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    compileOnly fg.deobf("mekanism:Mekanism:${mekanism_version}:api")
+    if (providers.gradleProperty('withMekanism').isPresent()) {
+        runtimeOnly fg.deobf("mekanism:Mekanism:${mekanism_version}")
+    }
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+tasks.named('test') { useJUnitPlatform() }
+tasks.named('processResources') {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') { expand version: project.version }
+}
+tasks.named('jar') { finalizedBy 'reobfJar' }

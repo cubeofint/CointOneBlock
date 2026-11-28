@@ -1,0 +1,19 @@
+{
+  "start": 256,
+  "name": {"translate": "stage.cointoneblock.depths"},
+  "blocks": [
+    {"id": "minecraft:deepslate", "weight": 30},
+    {"id": "minecraft:oak_log", "weight": 10},
+    {"id": "minecraft:iron_ore", "weight": 20},
+    {"id": "minecraft:coal_ore", "weight": 10},
+    {"id": "minecraft:gold_ore", "weight": 10},
+    {"id": "minecraft:redstone_ore", "weight": 10},
+    {"id": "minecraft:lapis_ore", "weight": 6},
+    {"id": "minecraft:diamond_ore", "weight": 4}
+  ],
+  "resources": [
+    {"type": "none", "weight": 85},
+    {"type": "fluid", "id": "minecraft:water", "amount": 1000, "weight": 10},
+    {"type": "fluid", "id": "minecraft:lava", "amount": 1000, "weight": 5}
+  ]
+}

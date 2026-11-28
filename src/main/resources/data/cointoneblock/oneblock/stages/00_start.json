@@ -1,0 +1,14 @@
+{
+  "start": 0,
+  "name": {"translate": "stage.cointoneblock.start"},
+  "blocks": [
+    {"id": "minecraft:dirt", "weight": 45},
+    {"id": "minecraft:oak_log", "weight": 30},
+    {"id": "minecraft:grass_block", "weight": 15},
+    {"id": "minecraft:clay", "weight": 10}
+  ],
+  "resources": [
+    {"type": "none", "weight": 95},
+    {"type": "fluid", "id": "minecraft:water", "amount": 1000, "weight": 5}
+  ]
+}
